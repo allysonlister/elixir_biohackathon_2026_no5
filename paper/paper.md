@@ -8,6 +8,7 @@ tags:
   - FAIR
 authors:
   - name: Bilgehan Nevruz
+    orcid: 0009-0008-5127-6679
     affiliation: 1
     role: Software, Visualization, Writing – review & editing
   - name: Nick Juty
@@ -59,7 +60,7 @@ Our work focused on five main objectives:
 1. Convert the guided questionnaire into a self-service submission workflow, simplifying contribution and downstream integration.
 2. Represent submitted practices in structured, machine-readable formats (JSON and YAML), enabling standardised import/export into other systems and processes.
 3. Link applicable fields to ontologies, registries, standards, databases, and role vocabularies, enabling interlinking into RDM ecosystem resources.
-4. Define visual views ranging from high-level community overviews to detailed breakdowns of tasks, tools, inputs, outputs, and contributors, enabling insightful query to facilitate future research and to recognise important components of the ecosyste.
+4. Define visual views ranging from high-level community overviews to detailed breakdowns of tasks, tools, inputs, outputs, and contributors, enabling insightful query to facilitate future research and to recognise important components of the ecosystem.
 5. Set up a review process so validated free-text answers can be added to the dropdown options for future submissions, enabling the creation of a comprehensive and extensible cross-community resource.
 
 Target users include researchers looking for examples from similar domains, data stewards documenting local practices, community coordinators, and maintainers of RDM resources.

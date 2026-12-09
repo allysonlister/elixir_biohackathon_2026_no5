@@ -19,6 +19,10 @@ authors:
     orcid: 0000-0002-1861-8947
     affiliation: 3
     role: DSW Knowledge Model implementation, Writing – review & editing
+  - name: Toni Hermoso Pulido
+    orcid: 0000-0003-2016-6465
+    affiliation: 4
+    role: Software, Writing – review & editing
   - name: Tooba Abbassi-Daloii
     orcid: 0000-0002-4904-3269
     affiliation: 1
@@ -32,6 +36,9 @@ affiliations:
   - name: Institute of Biomedical Technologies (ITB), National Research Council (CNR), Italy
     ror: 04ehykb85
     index: 3
+  - name: Centre for Genomic Regulation (CRG), The Barcelona Institute of Science and Technology, Barcelona, Spain
+    ror: 03wyzt892
+    index: 4
 date: November 2026
 cito-bibliography: paper.bib
 event: BH26EU
@@ -79,7 +86,7 @@ We went through each survey question to identify which concept it captures, to w
 
 Users can enter data in four ways: by filling out the questionnaire in the Data Stewardship Wizard (DSW) [@Pergl2019] and importing the output, by completing the form directly in the web interface, by loading an existing (for example where someone started a submission but did not finish) JSON practice file, or by using the "Fill it with Agent" prompt to draft a structured JSON practice file from existing project documentation. A common central JSON file supplies the reviewed dropdown options to both DSW and the web interface, ensuring consistency between submission interfaces.
 
-When none of the listed options fit, respondents can enter free text. An LLM-assisted step suggests matching ontology or registry terms, which the user reviews before submitting. Before any new free-text terms are added to the shared options file, an administrator checks that they fit the question context—for instance, making sure a workflow step is not entered where a role is expected.
+When none of the listed options fit, respondents can enter free text. A review service turns each free-text answer into candidate registry and ontology terms: a large language model (LLM) proposes them, and registry lookups check them. The respondent confirms the proposed terms. An administrator then checks that each term fits its question (for instance, that a file format has not been entered where an analysis operation is expected) before approved terms are added to the shared options file.
 
 ```mermaid
 graph TD;
@@ -99,7 +106,7 @@ graph TD;
 
     subgraph Controlled Vocabulary & LLM Mapping
         C -->|Select Pre-mapped Choice| D1[Dropdown Options: T4FS / EDAM / bio.tools]
-        C -->|Enter Free-Text Answer| D2[LLM Ontology Suggester]
+        C -->|Enter Free-Text Answer| D2[LLM Proposal & Registry Check]
         D2 -->|Review & Confirm Mapping| C
     end
 
@@ -110,8 +117,8 @@ graph TD;
     end
 
     subgraph Admin Validation & Feedback Loop
-        C -->|Submit for Curation| F1[Admin Review & Semantic QC]
-        F1 -->|Sanity Check: e.g. Role vs Process| F2[Validate Free-Text & Ontology Mappings]
+        C -->|Submit for Curation| F1[Admin Review & Fit Check]
+        F1 -->|Class & EDAM Region Check| F2[Validate Free-Text & Ontology Mappings]
         F2 -->|Add Approved New Options| OPT
     end
 ```
@@ -147,13 +154,34 @@ Table: Summary of questionnaire sections mapped to resource types and candidate 
 
 ## Prototype implementation and GitHub-hosted deployment
 
-We built an initial web prototype (`https://bh.bilgehan.nl/submit`) and matching DSW templates backed by the shared JSON options file, and used test responses to prototype the LLM-based term suggester and administrator review step. In the interface, users can complete submissions via direct form entry, DSW import, existing JSON upload, or the `"Fill it with Agent"` prompt, and explore submitted practices in an interactive network view.
+We built an initial web prototype (`https://bh.bilgehan.nl/submit`) and matching DSW templates backed by the shared JSON options file, together with a review service that maps free-text answers to registry and ontology terms (next section). In the interface, users can complete submissions via direct form entry, DSW import, existing JSON upload, or the `"Fill it with Agent"` prompt, and explore submitted practices in an interactive network view.
 
 ![Self-service submission interface showing the seven-stage RDMkit lifecycle stepper, curated dropdown options, and the "Fill it with Agent" workflow.](figures/submit-interface.png)
 
 The network visualisation frames mapped terms around the seven-stage RDMkit Data Life Cycle ring and provides switchable **Community** and **Role** views, enabling users either to compare practices across scientific domains or to inspect tools, standards, and stage responsibilities by stakeholder role (such as Data Steward or Researcher). Users can also export machine-readable records (JSON and JSON-LD) and download per-submission lifecycle diagrams in SVG, PNG, PDF, and draw.io formats. To make it easier for the community to contribute new practices and help maintain the site through pull requests, the submission, exploration, and documentation portal is deployed on GitHub Pages (`https://biocorecrg.github.io/biohackathon-community-practices-2026/` and `https://biocorecrg.github.io/biohackathon-community-practices-2026/docs/`).
 
 ![Interactive RDM Data Life Cycle network view displaying practices across the seven lifecycle stages with switchable Community and Role perspectives.](figures/network-view.png)
+
+## LLM-assisted term mapping and admin review
+
+Respondents answer in free text, so each answer has to be turned into registry and ontology terms before it can be compared, reused or checked. The review service sends each answer, with its question and the resource classes that question accepts, to an LLM through an OpenAI-compatible API at temperature 0 and asks for JSON. The model returns the resources the answer names (software, databases, standards, file formats, roles and EDAM topics), each with a class, a name, an identifier if one is known, a one-line reason and a confidence score. The prompt tells it to report only what the answer mentions and never to invent an identifier. Candidates of a class the question does not accept are dropped. When no model is configured, a rule-based extractor proposes the candidates instead.
+
+The model's output is treated as a proposal, not a mapping. Software is looked up in bio.tools, EDAM terms in the Ontology Lookup Service (OLS4), and standards in FAIRsharing through DataCite; role and licence identifiers are linked to their RDMkit, `T4FS` or SPDX pages without a lookup. If the registry name does not agree with the name in the answer, the identifier is dropped and the disagreement is shown, so a look-alike record is not mapped with confidence. Confidence comes from the registry check; the model's own score is kept only when no registry could check the candidate. Each proposal keeps the answer excerpt it came from, the model's reason and the verification result, so the respondent and the administrator can see why a term was proposed.
+
+A verified term can still answer the wrong question, for example a file format under analysis operations, or a tool where a community standard is expected. Each question therefore carries an expectation profile: the resource classes it accepts, and the EDAM branches an answer should or should not fall under, given as root terms. Five of the 41 questions have an explicit profile; the others use one derived from their mapped EDAM terms and resource types. A class check compares the kind of item with the accepted classes, and a region check uses the OLS4 `hierarchicalAncestors` endpoint to test whether the term is, or descends from, an expected or excluded root. Each item receives a verdict: `fit`, `check` (needs review), `mismatch`, or `unassessable` when no term is attached. Only a registry-verified item judged against an explicit profile can be a `mismatch`; any other item gets `check` at most. These checks are deterministic and use no LLM, so a model error cannot hide itself. They need only IRIs and a subclass hierarchy, so other ontologies in OLS4 could be added as further regions; at present only EDAM is used.
+
+The admin page lists flagged items first, each with its verdict, the reason (for example, that the term is a format and the question excludes formats) and a plain statement of what the question expects. The submission list shows the number of `mismatch` and `check` items per submission. When an item fits another question, the page suggests that question, preferring the one with the most specific matching EDAM root, then one in the same lifecycle stage. With one action each, the administrator can move the item to the suggested question, keep it in place (reversible), replace the proposed term, or re-run registry lookups that failed, for instance during a bio.tools outage; re-verification only upgrades a result. Moves are recorded in the admin note and carried into the published, curated set.
+
+We calibrated the fit check against the curated practices. Positives are 158 items, each under its own question; negatives are 474 cases made by moving each item to a random question in another lifecycle stage, three times (Table 2).
+
+Table: Precision and recall of the fit check as a detector of misplaced items (seed 2026, EDAM 1.25).
+
+| What counts as a flag | Precision | Recall |
+| :--- | :--- | :--- |
+| `mismatch` only | 0.90 | 0.12 |
+| `mismatch` or `check` | 0.84 | 0.29 |
+
+A flag is usually correct, but most misplaced items pass. A tool fits any question that accepts tools, and few answers carry ontology terms: only 25 of 235 practices have EDAM terms directly, while another 37 name a tool registered in bio.tools whose record could supply them. Calibration also found profiles narrower than real answers. Question 4.1, for example, excludes tools, yet its curated practices list tools; there the question or its profile needs revising.
 
 ## Visualisation mockups and seed examples
 
@@ -175,7 +203,7 @@ Discussions with other BioHackathon projects helped clarify our data model and i
 
 1. **Refining the questionnaire-to-resource mapping:** Review and validate the initial mapping across all 41 questions with domain experts and ontology maintainers to confirm that the selected vocabularies, registries, and dropdown options fit each field. We have also allowed feedback in the interface for each question, for example enabling submitters to highlight missing resources that could be used to populate the dropdown selections.
 2. **Syncing with existing RDM resources:** Set up automated workflows to exchange practice records and updated vocabulary lists between GitHub, RDMkit Tool Assemblies, DSW knowledge models, and FAIRsharing. Initial discussions are underway with bio.tools, and are slightly more advanced with RDMkit and FAIRsharing.
-3. **Curation rules and production setup:** Move the LLM term-suggestion step into production and agree on clear review criteria for pull requests and new dropdown options. Create an 'admin' team and agree a process to review 'free text' mappings.
+3. **Curation rules and production setup:** Move the LLM term-suggestion step into production and agree on clear review criteria for pull requests and new dropdown options. Create an 'admin' team and agree a process to review 'free text' mappings. Extend the fit check with a verdict for the whole answer, similarity scores for nearby terms and mappings between ontologies; show its warnings in the submission form without blocking it; add an overview grid of questions × communities; and revise the question profiles that calibration found too narrow.
 4. **Broader testing and naming:** Add example practices from more domains, test the interface with data stewards, and choose a permanent name for the tool.
 
 ## Acknowledgements

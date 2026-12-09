@@ -4,17 +4,21 @@ title_short: 'BioHackEU26 #5: community interoperability practices'
 tags:
   - interoperability
   - research data management
-  - ontologies
-  - FAIR workflows
-  - visualisation
+  - community practices
+  - FAIR
 authors:
   - name: Bilgehan Nevruz
+    orcid: 0009-0008-5127-6679
     affiliation: 1
     role: Software, Visualization, Writing – review & editing
   - name: Nick Juty
     orcid: 0000-0002-2036-8350
     affiliation: 2
     role: Conceptualization, Project administration, Writing – review & editing
+  - name: Flavio Licciulli
+    orcid: 0000-0002-1861-8947
+    affiliation: 3
+    role: DSW Knowledge Model implementation, Writing – review & editing
   - name: Tooba Abbassi-Daloii
     orcid: 0000-0002-4904-3269
     affiliation: 1
@@ -25,6 +29,9 @@ affiliations:
     index: 1
   - name: The University of Manchester, Manchester, United Kingdom
     index: 2
+  - name: Institute of Biomedical Technologies (ITB), National Research Council (CNR), Italy
+    ror: 04ehykb85
+    index: 3
 date: November 2026
 cito-bibliography: paper.bib
 event: BH26EU
@@ -38,74 +45,41 @@ authors_short: Nevruz, B. \emph{et al.}
 
 # Abstract
 
-Interoperability practices developed by research projects, institutes, platforms, and scientific communities are often distributed across presentation slides, internal wikis, spreadsheets, and email threads. This makes the practices difficult to discover, compare, improve, and reuse. Project 5 at BioHackathon Europe 2026 addressed this problem by developing a submission and visualisation workflow for sharing structured community interoperability practices across the research data management ecosystem.
+Interoperability practices developed within research projects, institutes, and scientific communities are often scattered across presentation slides, internal wikis, spreadsheets, and email threads. Because they are rarely documented in a consistent format, these practices are hard to find, compare, and reuse. In Project 5 at BioHackathon Europe 2026, we developed a self-service submission and visualisation workflow built around the RDMkit Data Life Cycle.
 
-The project built on an existing questionnaire organised around stages of the RDMkit Data Life Cycle. The questionnaire captures the context of a practice, the tasks performed, the tools and resources used, the people or roles involved, and relevant constraints. During the BioHackathon, the team reviewed the questions to identify where registries, ontologies, controlled vocabularies, and community standards could support structured answers. The team also developed requirements for a user interface, considered routes for importing Data Stewardship Wizard output and existing JSON records, and designed visualisation levels ranging from an overview of a community practice to detailed views of lifecycle phases, tasks, tools, and contributions.
-
-The resulting design combines controlled selections with free-text input and a proposed human-reviewed terminology-suggestion process. It supports machine-readable export and visual comparison while retaining the original community description. The work provides a foundation for a reference resource through which communities can submit, discover, compare, and iteratively improve interoperability practices.
+Historically we have tried to capture these community practices through surveys, spreadsheets and guided interviews. These methodologies do not scale, are not easily systematically applied, are time-consuming, and questions and answers often require post-collection harmonisation and integration. For those reasons, we have implemented a portal to simplify this process, and to visualise those best practices. We firstly reviewed our existing 41-question lifecycle survey questions and mapped its expected answers (fields) to relevant controlled vocabularies, ontologies, registries, and community standards. For example, questions around databases used for source data or upload destinations for data can be prepopulated from a registry of 'databases' such as FAIRsharing. Based on such information, we designed an interface which provides dropdown selections from these 'dropdown sources'. Furthermore, where a contribution from a submitter cannot be provided from a suitable dropdown option, we incorporate free-text inputs which are subsequently curator-reviewed and an appropriate mapping to a resource is then fed back to the drop down options for future contributors. Submitted practices can be exported in machine-readable formats (JSON and YAML) and explored across different visual views, while keeping the respondents' original descriptions intact, capturing information necessary for attribution and credit. Hosted on GitHub Pages alongside public documentation, the platform gives communities an open, maintainable way to share, compare, and refine their interoperability practices.
 
 # Introduction
 
-Research communities repeatedly address similar operational questions: how data and metadata are captured, which identifiers and file formats are used, which tools support a task, how outputs are deposited, and how workflows can be reproduced. The resulting practices are frequently documented for a local audience rather than represented as reusable objects. Relevant information may be spread across slides, internal documentation, spreadsheets, and correspondence. Consequently, a researcher or data steward may find it difficult to determine what another community does for a comparable task or which standards and tools are already in use.
+Research communities regularly encounter the same practical challenges: capturing data and metadata, choosing identifiers and file formats, selecting tools, depositing outputs, and maintaining reproducibility. Because these practices are typically documented informally for local audiences or within particular specialised communities of researchers, interested external parties such as data stewards or researchers working cross domain or those new to a field struggle to see how those domains undertake particular tasks, which resources, tools, standards or formats they typically use.
 
-An ongoing ELIXIR Interoperability Platform activity has used guided interviews and a questionnaire structured around the RDMkit Data Life Cycle to capture such practices. The guided approach helps participants interpret the questions, but it limits scalability because completion depends on facilitator time and subsequent manual synthesis. Project 5 therefore set out to translate the interview process into a lightweight, self-service submission and visualisation workflow.
+An ongoing ELIXIR Interoperability Platform effort has been collecting these practices through guided interviews structured around the RDMkit Data Life Cycle [@Alper2025]. Having a facilitator helps respondents interpret the questions, but relying on one-on-one interviews and manual synthesis does not scale well. In Project 5, we set out to turn this interview process into a lightweight, self-service workflow that records practices in their community context and connects them to relevant resources such as FAIRsharing [@Sansone2019], bio.tools [@Ison2016], software repositories, repository registries, standards, and ontologies.
 
-The project goal was not to define a single universal workflow. Instead, the intended resource records practices in their community and task context, connects answers to relevant FAIR-enabling resources where appropriate, and allows users to inspect similarities, differences, and gaps. Potentially linked resources include RDMkit, the FAIR Cookbook, FAIRsharing, bio.tools, software repositories, repository registries, community standards, and ontologies.
+Our work focused on five main objectives:
 
-This report describes the design work, questionnaire mapping, prototype workflow, cross-project discussions, and remaining implementation decisions from BioHackathon Europe 2026 Project 5, “A submission and visualisation interface for sharing community interoperability practices.”
+1. Convert the guided questionnaire into a self-service submission workflow, simplifying contribution and downstream integration.
+2. Represent submitted practices in structured, machine-readable formats (JSON and YAML), enabling standardised import/export into other systems and processes.
+3. Link applicable fields to ontologies, registries, standards, databases, and role vocabularies, enabling interlinking into RDM ecosystem resources supporting FAIR data management [@Wilkinson2016].
+4. Define visual views ranging from high-level community overviews to detailed breakdowns of tasks, tools, inputs, outputs, and contributors, enabling insightful query to facilitate future research and to recognise important components of the ecosystem.
+5. Set up a review process so validated free-text answers can be added to the dropdown options for future submissions, enabling the creation of a comprehensive and extensible cross-community resource.
 
-# Objectives and scope
-
-The project had five objectives:
-
-1. Convert the existing guided questionnaire into a workflow that stakeholders can complete directly.
-2. Represent submitted practices in a structured form suitable for machine-readable export, initially JSON and YAML.
-3. Identify questionnaire fields that can use controlled terms from ontologies, registries, community standards, databases, or role vocabularies.
-4. Develop visualisation requirements that support both a community overview and detailed inspection of lifecycle phases, tasks, tools, inputs, outputs, and contributions.
-5. Define a curation loop through which free-text answers and proposed mappings can be reviewed before becoming reusable options for later submissions.
-
-The intended users include researchers seeking examples from comparable domains, data stewards looking for operational practices, community coordinators documenting a shared process, and maintainers of RDM ecosystem resources interested in linking practice descriptions to relevant guidance, standards, tools, and registries.
+Target users include researchers looking for examples from similar domains, data stewards documenting local practices, community coordinators, and maintainers of RDM resources.
 
 # Approach
 
-## Starting materials and design inputs
+## Design inputs and workstreams
 
-The work started from the existing lifecycle-based survey questions, supporting spreadsheets, example answers, project slides, a sign-up sheet, and the project repository. The current process combines guided interviews with manual mapping and synthesis. The BioHackathon work examined how this process could be decomposed into reusable technical components without removing the context supplied by respondents.
-
-The team organised the work into four connected streams:
-
-1. Interface requirements and implementation.
-2. Mapping questionnaire fields to ontologies, registries, databases, tools, documents, standards, and role vocabularies.
-3. A feedback process in which reviewed answers can populate later dropdown menus.
-4. Interlinking with the wider RDM ecosystem.
+Starting from the existing lifecycle questionnaire, synthesis spreadsheets, and mock examples, we divided the work into four tracks: (1) user interface and visualisation requirements, (2) mapping questions to controlled terms and registries, (3) a review process for adding vetted free-text answers to future dropdown menus, and (4) links to existing RDM resources.
 
 ## Questionnaire and terminology mapping
 
-Each questionnaire item was reviewed to identify: the concept that the question aims to capture; the type of resource that could support the answer; and candidate values, registries, standards, or ontologies suitable for a dropdown menu or suggested mapping. The resource categories included databases, tools, ontologies, registries, individual documents, community standards, and role vocabularies.
-
-Examples considered during the mapping included EDAM for data and analysis operations, bio.tools for software resources, re3data for repositories, FAIRsharing for standards and databases, and role vocabularies for responsibility and contribution statements. The mapping was treated as a candidate layer for human review, not as an automatic replacement for a respondent’s original wording.
+We went through each survey question to identify which concept it captures, to what type of resource applies, and which controlled terms or registries could be used to pre-populate a dropdown menu for automated suggestions to the user/contributor. These mappings are meant to supplement, not overwrite, the respondent's original wording, which is stored. Free text contributions are subject to human review, and are stored for posterity. 
 
 ## Submission and curation workflow
 
-The proposed workflow supports three entry routes: completion through the Data Stewardship Wizard followed by import; direct completion in the submission interface; and loading of an existing practice object represented in JSON. A master options file supplies reviewed values for structured fields.
+Users can enter data in four ways: by filling out the questionnaire in the Data Stewardship Wizard (DSW) [@Pergl2019] and importing the output, by completing the form directly in the web interface, by loading an existing (for example where someone started a submission but did not finish) JSON practice file, or by using the "Fill it with Agent" prompt to draft a structured JSON practice file from existing project documentation. A common central JSON file supplies the reviewed dropdown options to both DSW and the web interface, ensuring consistency between submission interfaces.
 
-Where a suitable reviewed option exists, the user selects it from a dropdown menu. Where no suitable option exists, the user enters free text. A terminology-suggestion component may propose candidate mappings, but the user or curator must review the suggestion. New values are added to the master options only after semantic and contextual review. This is intended to reduce mismatches such as assigning a role term to a process or treating a software resource as a standard.
-
-```mermaid
-graph TD;
-    OPT[Reviewed options and mappings] -->|populate fields| DSW[Complete questionnaire in DSW];
-    OPT -->|populate fields| UI[Complete questionnaire in interface];
-    DSW -->|export and import| UI;
-    JSON[Existing practice JSON] -->|load| UI;
-    UI -->|structured selection| MAP[Ontology, registry, standard, or tool mapping];
-    UI -->|free-text answer| SUG[Terminology suggestion];
-    SUG -->|candidate mapping| REVIEW[Human review];
-    MAP --> PRACTICE[Structured practice object];
-    REVIEW --> PRACTICE;
-    REVIEW -->|approved new option| OPT;
-    PRACTICE --> VIEW[Lifecycle, task, and comparison views];
-    PRACTICE --> EXPORT[JSON, YAML, SVG, or PNG export];
-```
+When none of the listed options fit, respondents can enter free text. An LLM-assisted step suggests matching ontology or registry terms, which the user reviews before submitting. Before any new free-text terms are added to the shared options file, an administrator checks that they fit the question context—for instance, making sure a workflow step is not entered where a role is expected.
 
 ```mermaid
 graph TD;
@@ -119,6 +93,7 @@ graph TD;
         A1 -->|Export DSW File| B1[Upload DSW Output to UI]
         A2 --> C[Submission & Visualisation UI]
         A3[Existing Practice JSON] -->|Load JSON| C
+        A4[Fill it with Agent Prompt] -->|Paste Draft JSON| C
         B1 --> C
     end
 
@@ -141,15 +116,75 @@ graph TD;
     end
 ```
 
-
 ## Visualisation requirements
 
-The design discussions identified several levels of inspection:
+We defined four levels of detail for exploring the submitted practices:
 
-1. A community-level view organised around the research data lifecycle.
-2. A multi-community view for comparison across domains or topics.
-3. A phase-level view covering one or more selected lifecycle stages.
-4. A task-level view exposing tools, inputs, outputs, roles, contributions, and the original answer when a suggested mapping has been applied.
+1. **Community view:** An overview of a single community's practices across the RDM lifecycle.
+2. **Multi-community view:** A side-by-side comparison across different domains or projects.
+3. **Phase view:** A focused look at one or more selected RDM data lifecycle stages.
+4. **Task view:** A detail card showing the tools, inputs, outputs, and roles for a specific task, along with both the mapped terms and the respondent's original text.
 
-Suggested interaction patterns included a lifecycle wheel, search by topic or data type, visual indication of incomplete sections, and a detail card for an individual task. Additional perspectives considered included data-centred, role-centred, community-centred, and Node-expertise views.
+We also outlined supporting interface features, including a lifecycle wheel, search by topic or data type, visual markers for incomplete sections, and filtering by data type, role, community, or ELIXIR Node expertise.
 
+# Results
+
+## Questionnaire-to-resource mapping
+
+We carried out an initial review of all 41 survey questions across the seven lifecycle stages, grouped them into seven resource categories (`database`, `tool`, `ontology`, `registry`, `individual document`, `community standard`, and `roles`), and linked each item to controlled vocabularies or registries such as EDAM [@Ison2013] and Terms4FAIRskills (`T4FS`) [@LeFranc2021] (Table 1).
+
+Table: Summary of questionnaire sections mapped to resource types and candidate vocabularies or registries.
+
+| Lifecycle section | Target concepts | Resource types | Candidate ontologies and registries |
+| :--- | :--- | :--- | :--- |
+| **1. Plan** | Authoring tools, storage, validation, guidance, roles | tool, database, registry, individual document, community standard, roles | DSW, FAIRsharing, RDMkit, `T4FS` |
+| **2. Collect** | Object types, formats, SOPs, persistent identifiers, QA roles | ontology, tool, community standard, registry, roles | EDAM (`format`), FAIRsharing, DataCite, `T4FS` |
+| **3. Process** | Cleaning steps, standardisation, integrity checks, QC roles | tool, community standard, roles | EDAM (`operation`), WorkflowHub, `T4FS` |
+| **4. Analyse** | Analytical methods, software, reproducibility, visualisation, training | ontology, tool, registry, community standard, roles | EDAM, SWO, bio.tools, ELIXIR TeSS, FAIR Cookbook |
+| **5. Preserve** | Repositories, backups, archiving policies, certification | database, tool, individual document, community standard, roles | re3data, FAIRsharing, CoreTrustSeal, `T4FS` |
+| **6. Share** | Shared objects, platforms, legal/ethical constraints, metadata | database, individual document, community standard, roles | Zenodo, ENA, DUO, Dublin Core, `T4FS` |
+| **7. Reuse** | Reuse planning, standards, licences, discoverability | community standard, individual document, registry, roles | SPDX, DataCite, Schema.org, `T4FS` |
+
+## Prototype implementation and GitHub-hosted deployment
+
+We built an initial web prototype (`https://bh.bilgehan.nl/submit`) and matching DSW templates backed by the shared JSON options file, and used test responses to prototype the LLM-based term suggester and administrator review step. In the interface, users can complete submissions via direct form entry, DSW import, existing JSON upload, or the `"Fill it with Agent"` prompt, and explore submitted practices in an interactive network view.
+
+![Self-service submission interface showing the seven-stage RDMkit lifecycle stepper, curated dropdown options, and the "Fill it with Agent" workflow.](figures/submit-interface.png)
+
+The network visualisation frames mapped terms around the seven-stage RDMkit Data Life Cycle ring and provides switchable **Community** and **Role** views, enabling users either to compare practices across scientific domains or to inspect tools, standards, and stage responsibilities by stakeholder role (such as Data Steward or Researcher). Users can also export machine-readable records (JSON and JSON-LD) and download per-submission lifecycle diagrams in SVG, PNG, PDF, and draw.io formats. To make it easier for the community to contribute new practices and help maintain the site through pull requests, the submission, exploration, and documentation portal is deployed on GitHub Pages (`https://biocorecrg.github.io/biohackathon-community-practices-2026/` and `https://biocorecrg.github.io/biohackathon-community-practices-2026/docs/`).
+
+![Interactive RDM Data Life Cycle network view displaying practices across the seven lifecycle stages with switchable Community and Role perspectives.](figures/network-view.png)
+
+## Visualisation mockups and seed examples
+
+Building on initial UI mockups for the lifecycle wheel, search bar, incomplete-section indicators, and task detail cards, the live interface integrates four curated seed communities (**Biomedicine**, **Metabolomics**, **Metagenomics**, and **Multiomics**) alongside community-contributed submissions to demonstrate cross-domain comparison and role-based exploration.
+
+# Discussion
+
+## Cross-project alignment
+
+Discussions with other BioHackathon projects helped clarify our data model and integration plans:
+
+- **Credit and recognition (Project #6):** Conversations with Project #6 highlighted three open design questions for attribution: accounting for differences in a person's role and resourcing across a project, institute, or infrastructure; allowing multiple people or roles to be attached so credit is not limited to a single team representative; _and crediting individual tasks and task components (such as specific tools used within a step) rather than only the whole submission._(I'm not sure about this bit - Nick)
+- **Tool registries (Project #20):** Initial discussions with `bio.tools` developers focused on pushing tool-usage information from submitted practices to the registry, specifically which tool is used in a task and at which stage of the data lifecycle. While `bio.tools` already supports `EDAM:operation`, their team noted they may adjust their data model to better capture lifecycle context.
+- **Semantic framework standards (Project #3):** We checked for overlap with Project #3 and identified their group as potential contributors of community practice records.
+
+- Discussions around interface implementation were also undertaken with various individuals, including UX experts working in other project teams. Input was also received from the ELIXIR Atlas team.
+
+## Remaining decisions and next steps
+
+1. **Refining the questionnaire-to-resource mapping:** Review and validate the initial mapping across all 41 questions with domain experts and ontology maintainers to confirm that the selected vocabularies, registries, and dropdown options fit each field. We have also allowed feedback in the interface for each question, for example enabling submitters to highlight missing resources that could be used to populate the dropdown selections.
+2. **Syncing with existing RDM resources:** Set up automated workflows to exchange practice records and updated vocabulary lists between GitHub, RDMkit Tool Assemblies, DSW knowledge models, and FAIRsharing. Initial discussions are underway with bio.tools, and are slightly more advanced with RDMkit and FAIRsharing.
+3. **Curation rules and production setup:** Move the LLM term-suggestion step into production and agree on clear review criteria for pull requests and new dropdown options. Create an 'admin' team and agree a process to review 'free text' mappings.
+4. **Broader testing and naming:** Add example practices from more domains, test the interface with data stewards, and choose a permanent name for the tool.
+
+## Acknowledgements
+
+We thank the BioHackathon Europe 2026 organisers, ELIXIR Europe, and the ELIXIR Interoperability Platform for supporting Project 5.
+
+# References
+
+```{=latex}
+\AtEndDocument{%
+}
+```
